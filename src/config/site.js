@@ -5,7 +5,7 @@ export const SITE = {
   name: 'Radiance Coaching',
   coach: 'Anne Kibet',
   coachFirstName: 'Anne',
-  credential: 'ICF & PCC Certified Coach',
+  credential: 'ICF PCC Certified Coach',
   credentialLong: 'Professional Certified Coach',
   email: 'info.radiancecoaching@gmail.com',
   tagline: 'Hope, Progress, and Wholeness.',

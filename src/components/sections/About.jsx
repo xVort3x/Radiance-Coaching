@@ -49,7 +49,7 @@ export default function About() {
           <h2 className="text-4xl leading-[1.08] text-fig-900 sm:text-5xl">Meet your coach</h2>
           <div className="mt-7 max-w-xl space-y-5 text-lg text-fig-700">
             <p>
-              {SITE.coachFirstName} is the founder of {SITE.name} and an ICF {SITE.credentialLong}
+              {SITE.coachFirstName} is the founder of {SITE.name} and an ICF {SITE.credentialLong}{' '}
               (PCC). She walks alongside individuals navigating life’s most profound and sensitive
               transitions: loss, shattered trust, end-of-life journeys, and the pivotal identity shifts that
               follow unexpected change.

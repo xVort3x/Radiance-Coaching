@@ -1,4 +1,4 @@
-import { PACKAGE, SITE, TIME } from '../config/site';
+import { PACKAGE, SITE, TIME, WEBINAR } from '../config/site';
 import { ENV } from '../config/env';
 import { formatKes } from '../lib/format';
 import { formatDateEat, formatTimeEat, formatLocal, localDiffers } from '../lib/dates';
@@ -153,5 +153,31 @@ export async function submitContact({ name, email, message, website = '' }) {
     fields: { name },
     text,
   });
+}
+
+// Signs someone up for the free webinars. Result: { emailed }.
+//  emailed  the helper sent them the confirmation email with the Google Meet link
+// Throws an error whose `code` is 'closed' once the last session has finished.
+export async function submitWebinarSignup({ name, email, website = '' }) {
+  const note = `Webinar sign-up: ${WEBINAR.title} (${WEBINAR.datesText}).\n\nPlease email this person the Google Meet link.\n\nName: ${name}\nEmail: ${email}`;
+  if (ENV.bookingApi) {
+    const data = await postToApi({ action: 'webinar', name, email, website });
+    if (data.ok) return { emailed: Boolean(data.emailed) };
+    if (data.code === 'closed') throw Object.assign(new Error(data.message || 'Sign-ups have closed.'), { code: 'closed' });
+    // A helper that has not been updated yet does not know this action. Send the sign-up to Anne as a
+    // message instead, so nobody is lost, and she can reply with the link.
+    if (data.code === 'bad_request' && /unknown action/i.test(data.message || '')) {
+      const sent = await postToApi({ action: 'contact', name, email, message: note, website });
+      if (sent.ok) return { emailed: false };
+    }
+    throw new Error(data.message || 'The sign-up could not be saved.');
+  }
+  await deliver({
+    subject: `Webinar sign-up from ${name}`,
+    replyTo: email,
+    fields: { name },
+    text: note,
+  });
+  return { emailed: false };
 }
 

@@ -35,6 +35,14 @@ export const SERVICES = [
   },
 ];
 
+// What the free Betrayal Trauma webinars cover. `id` picks the icon (see Webinars.jsx and WebinarPage.jsx).
+export const WEBINAR_TOPICS = [
+  { id: 'breaks', label: 'When trust breaks' },
+  { id: 'trauma', label: 'Why betrayal is a form of trauma' },
+  { id: 'wounds', label: 'Living with the wounds' },
+  { id: 'through', label: 'From brokenness to breakthrough' },
+];
+
 // The short list of paths in the "Meet your coach" section.
 export const ABOUT_PATHS = [
   {
@@ -122,3 +130,9 @@ export const FAQ = [
 // hidden while this list is empty.
 // Example: { quote: '…', name: 'First name or initials', context: 'Optional detail' }
 export const TESTIMONIALS = [];
+
+export const WEBINAR_STEPS = [
+  { title: 'Sign up', text: 'Add your name and email above.' },
+  { title: 'Check your inbox', text: 'We email you a confirmation with the Google Meet link and the dates.' },
+  { title: 'Join us', text: 'Click your link a few minutes before the start. You choose how you take part.' },
+];

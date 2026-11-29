@@ -7,6 +7,8 @@
  *  3. Holds a time for 15 minutes while a client is paying.
  *  4. Emails the client a confirmation (no attachments) and emails Anne.
  *  5. Sends the website's contact-form messages to Anne.
+ *  6. Signs people up for the free webinars (the /webinar/ page): saves them in the "Webinar sign-ups" tab,
+ *     emails them a thank-you with the dates and the Google Meet link, and tells Anne.
  *
  * Setup is in the README ("Bookings and confirmation emails"). The only thing you
  * must edit below is MEETING_LINK.
@@ -66,6 +68,31 @@ var CONFIG = {
   PAYMENT_HOLD_MINUTES: 45,
   // Where Paystack may send clients back to after they pay.
   ALLOWED_RETURN: /^https:\/\/(radiancecoaching\.co\.ke|www\.radiancecoaching\.co\.ke|[a-z0-9-]+\.github\.io)(\/|$)/i,
+  // The free webinar series (the website's /webinar/ page). Keep SESSIONS the same as WEBINAR.sessions in
+  // src/config/site.js. Sign-ups close by themselves once the last session has ended, and each email lists
+  // only the sessions still to come.
+  WEBINAR: {
+    TITLE: 'Betrayal Trauma free webinar series',
+    // The Google Meet link people receive when they sign up. It is the same link for every session.
+    // It starts out as the link above. If you would rather keep your one-to-one sessions private, create a
+    // separate Google Meet link for the webinars and paste it here: anyone who has a Meet link can ask to
+    // join that room at any time.
+    MEETING_LINK: 'https://meet.google.com/gaq-ikzi-yey',
+    SESSIONS: [
+      { start: '2026-12-03T19:00:00+03:00', end: '2026-12-03T21:00:00+03:00' },
+      { start: '2026-12-17T19:00:00+03:00', end: '2026-12-17T21:00:00+03:00' },
+    ],
+    TOPICS: [
+      'When trust breaks',
+      'Why betrayal is a form of trauma',
+      'Living with the wounds',
+      'From brokenness to breakthrough',
+    ],
+    // Webinar emails stop when this many sends are left in Gmail's daily limit, so bookings can always be confirmed.
+    EMAIL_RESERVE: 25,
+    // The same person signing up again gets the email again only after this many hours (6 is the most).
+    RESEND_HOURS: 6,
+  },
 };
 
 var COL = {
@@ -102,6 +129,7 @@ function doPost(e) {
     if (data.action === 'hold') return json_(holdSlot_(data));
     if (data.action === 'book') return json_(bookSlot_(data));
     if (data.action === 'contact') return json_(contact_(data));
+    if (data.action === 'webinar') return json_(webinarSignup_(data));
     if (data.action === 'payinit') return json_(payInit_(data));
     if (data.action === 'payverify') return json_(payVerify_(data));
     return json_({ ok: false, code: 'bad_request', message: 'Unknown action.' });
@@ -586,6 +614,176 @@ function contact_(data) {
     body: 'From: ' + name + ' <' + email + '>\n\n' + message + '\n\n(Reply to this email to answer them.)',
   });
   return { ok: true };
+}
+
+// ───────────────────────────── Webinar sign-ups ─────────────────────────────
+
+var WEBINAR_HEADERS = ['Signed up (East Africa Time)', 'Name', 'Email', 'Confirmation email sent', 'Emails sent'];
+
+function webinarSheet_() {
+  var ss = getSpreadsheet_();
+  var sheet = ss.getSheetByName('Webinar sign-ups');
+  if (!sheet) {
+    sheet = ss.insertSheet('Webinar sign-ups');
+    sheet.getRange(1, 1, 1, WEBINAR_HEADERS.length).setValues([WEBINAR_HEADERS]).setFontWeight('bold');
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+// A value that starts with = + - or @ would be read by Google Sheets as a formula. A leading apostrophe keeps it text.
+function sheetText_(value) {
+  return /^[=+\-@]/.test(value) ? "'" + value : value;
+}
+
+function webinarSessions_(nowMs) {
+  return CONFIG.WEBINAR.SESSIONS.map(function (s) {
+    return { startMs: Date.parse(s.start), endMs: Date.parse(s.end) };
+  }).filter(function (s) {
+    return isFinite(s.startMs) && isFinite(s.endMs) && s.endMs > nowMs;
+  });
+}
+
+function webinarSessionText_(s) {
+  var date = Utilities.formatDate(new Date(s.startMs), CONFIG.TIMEZONE, 'EEEE d MMMM yyyy');
+  var from = Utilities.formatDate(new Date(s.startMs), CONFIG.TIMEZONE, 'h:mm a').toLowerCase();
+  var to = Utilities.formatDate(new Date(s.endMs), CONFIG.TIMEZONE, 'h:mm a').toLowerCase();
+  return date + ', ' + from + ' to ' + to + ' EAT';
+}
+
+function hasWebinarLink_() {
+  return /^https?:\/\//i.test(CONFIG.WEBINAR.MEETING_LINK);
+}
+
+function webinarSignup_(data) {
+  var nowMs = Date.now();
+  var name = cleanLine_(data.name, 80);
+  var email = cleanLine_(data.email, 120).toLowerCase();
+  if (name.length < 2 || !validEmail_(email)) {
+    return { ok: false, code: 'bad_request', message: 'Please enter your name and a valid email address.' };
+  }
+  var sessions = webinarSessions_(nowMs);
+  if (!sessions.length) return { ok: false, code: 'closed', message: 'Sign-ups for this series have closed.' };
+
+  // Save the sign-up once per email address, even if the form is sent twice.
+  var entry = withLock_(function () {
+    var sheet = webinarSheet_();
+    var rows = sheet.getDataRange().getValues();
+    for (var i = 1; i < rows.length; i += 1) {
+      if (String(rows[i][2]).toLowerCase() === email) return { row: i + 1, isNew: false, sent: Number(rows[i][4]) || 0, total: rows.length - 1 };
+    }
+    sheet.appendRow([
+      Utilities.formatDate(new Date(nowMs), CONFIG.TIMEZONE, 'yyyy-MM-dd HH:mm'),
+      sheetText_(name),
+      sheetText_(email),
+      'No',
+      0,
+    ]);
+    return { row: sheet.getLastRow(), isNew: true, sent: 0, total: rows.length };
+  });
+
+  // Someone who signs up again is emailed again only after a few hours, so the form cannot be used to
+  // flood an inbox. They are told the email is on its way.
+  var cache = CacheService.getScriptCache();
+  var key = 'webinar_' + email;
+  if (!entry.isNew && cache.get(key)) return { ok: true, emailed: true, already: true };
+
+  // Keep some of Gmail's daily sends back for booking confirmations.
+  var canEmail = MailApp.getRemainingDailyQuota() > CONFIG.WEBINAR.EMAIL_RESERVE;
+  var emailed = canEmail && safely_(function () { sendWebinarEmail_(name, email, sessions); });
+  if (emailed) cache.put(key, '1', Math.min(CONFIG.WEBINAR.RESEND_HOURS, 6) * 3600);
+  safely_(function () {
+    webinarSheet_().getRange(entry.row, 4, 1, 2).setValues([[emailed ? 'Yes' : 'No', entry.sent + (emailed ? 1 : 0)]]);
+  });
+  if (entry.isNew && MailApp.getRemainingDailyQuota() > CONFIG.WEBINAR.EMAIL_RESERVE) {
+    safely_(function () { sendWebinarCoachEmail_(name, email, emailed, entry.total); });
+  }
+  return { ok: true, emailed: Boolean(emailed), already: !entry.isNew };
+}
+
+function sendWebinarEmail_(name, email, sessions) {
+  var first = name.split(/\s+/)[0];
+  var link = hasWebinarLink_() ? CONFIG.WEBINAR.MEETING_LINK : '';
+  var times = sessions.map(webinarSessionText_);
+  var many = times.length > 1;
+
+  var lines = [
+    'Hi ' + first + ',',
+    '',
+    'Thank you for registering for the ' + CONFIG.WEBINAR.TITLE + ' with ' + CONFIG.BUSINESS_NAME + '. We are so glad you will be joining us.',
+    '',
+    many ? 'When (' + times.length + ' sessions):' : 'When:',
+  ];
+  times.forEach(function (t) { lines.push('  ' + t); });
+  lines.push(
+    'Where: online, on Google Meet.' + (many ? ' The same link works for every session.' : ''),
+    '',
+    link ? 'Join on Google Meet:\n' + link : 'Anne will email your Google Meet link before the first session.',
+    '',
+    'What we will explore',
+  );
+  CONFIG.WEBINAR.TOPICS.forEach(function (t) { lines.push('  - ' + t); });
+  lines.push(
+    '',
+    'Please join a few minutes early, from a quiet place where you feel comfortable. You are welcome to take part in whatever way feels right for you, including keeping your camera off.',
+    '',
+    'If your plans change, just reply to this email and let us know.',
+    '',
+    'Warmly,',
+    CONFIG.COACH_NAME,
+    CONFIG.BUSINESS_NAME,
+    CONFIG.SITE_URL,
+  );
+
+  var html =
+    '<div style="font-family:Arial,Helvetica,sans-serif;color:#2A2233;line-height:1.55;max-width:560px">' +
+    '<p>Hi ' + esc_(first) + ',</p>' +
+    '<p>Thank you for registering for the ' + esc_(CONFIG.WEBINAR.TITLE) + ' with ' + esc_(CONFIG.BUSINESS_NAME) + '. We are so glad you will be joining us.</p>' +
+    '<table style="border-collapse:collapse;margin:16px 0;width:100%">' +
+    times.map(function (t, i) { return row_(many ? 'Session ' + (i + 1) : 'When', t); }).join('') +
+    row_('Where', 'Online, on Google Meet' + (many ? '. The same link works for every session.' : '')) +
+    '</table>' +
+    (link
+      ? '<p><a href="' + esc_(link) + '" style="background:#2F4A3F;color:#ffffff;padding:12px 22px;border-radius:999px;text-decoration:none;display:inline-block">Join on Google Meet</a></p>' +
+        '<p style="font-size:13px;color:#5b5266">Or copy this link: ' + esc_(link) + '</p>'
+      : '<p>Anne will email your Google Meet link before the first session.</p>') +
+    '<h3 style="margin:24px 0 6px;font-size:16px">What we will explore</h3>' +
+    '<ul style="margin:0;padding-left:20px">' +
+    CONFIG.WEBINAR.TOPICS.map(function (t) { return '<li>' + esc_(t) + '</li>'; }).join('') +
+    '</ul>' +
+    '<p>Please join a few minutes early, from a quiet place where you feel comfortable. You are welcome to take part in whatever way feels right for you, including keeping your camera off.</p>' +
+    '<p>If your plans change, just reply to this email and let us know.</p>' +
+    '<p>Warmly,<br>' + esc_(CONFIG.COACH_NAME) + '<br>' + esc_(CONFIG.BUSINESS_NAME) + '<br>' +
+    '<a href="' + esc_(CONFIG.SITE_URL) + '">' + esc_(CONFIG.SITE_URL) + '</a></p></div>';
+
+  MailApp.sendEmail({
+    to: email,
+    replyTo: CONFIG.COACH_EMAIL,
+    name: CONFIG.COACH_NAME + ' (' + CONFIG.BUSINESS_NAME + ')',
+    subject: 'You are registered: ' + CONFIG.WEBINAR.TITLE,
+    body: lines.join('\n'),
+    htmlBody: html,
+  });
+}
+
+function sendWebinarCoachEmail_(name, email, emailed, total) {
+  MailApp.sendEmail({
+    to: CONFIG.COACH_EMAIL,
+    replyTo: email,
+    name: CONFIG.BUSINESS_NAME + ' website',
+    subject: 'New webinar sign-up: ' + name,
+    body: [
+      'Name: ' + name,
+      'Email: ' + email,
+      '',
+      emailed
+        ? 'They were sent the confirmation email with the Google Meet link.'
+        : 'ACTION NEEDED: the confirmation email could not be sent (Gmail\'s daily limit may be reached). Please email them the Google Meet link.',
+      '',
+      'Sign-ups so far: ' + total + '. They are all in the "Webinar sign-ups" tab of your bookings sheet.',
+      'Reply to this email to write to them.',
+    ].join('\n'),
+  });
 }
 
 // ───────────────────────────── Emails ─────────────────────────────

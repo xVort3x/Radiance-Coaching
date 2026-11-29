@@ -6,6 +6,7 @@ import Header from './components/layout/Header';
 import StickyBook from './components/layout/StickyBook';
 import LegalPage from './components/legal/LegalPage';
 import PaymentReturn from './components/payment/PaymentReturn';
+import WebinarPage from './components/webinar/WebinarPage';
 import WhatsAppButton from './components/ui/WhatsAppButton';
 import { isPayRef } from './services/paystack';
 import About from './components/sections/About';
@@ -18,12 +19,16 @@ import Hero from './components/sections/Hero';
 import Process from './components/sections/Process';
 import Services from './components/sections/Services';
 import Testimonials from './components/sections/Testimonials';
+import Webinars from './components/sections/Webinars';
 
 // /privacy/ and /terms/ show the policy pages. Every other address shows the site.
 const legalRoute = () => {
   const match = window.location.pathname.match(/(?:^|\/)(privacy|terms)\/?$/);
   return match ? match[1] : null;
 };
+
+// /webinar/ shows the webinar sign-up page.
+const isWebinarRoute = () => /(?:^|\/)webinar\/?$/.test(window.location.pathname);
 
 // Paystack sends clients back to the site with ?reference=RC-...; that shows the payment check.
 const paymentReference = () => {
@@ -39,8 +44,10 @@ const paymentReference = () => {
 export default function App() {
   const [legal] = useState(legalRoute);
   const [payRef] = useState(paymentReference);
+  const [webinar] = useState(isWebinarRoute);
   if (payRef) return <PaymentReturn payRef={payRef} />;
   if (legal) return <LegalPage slug={legal} />;
+  if (webinar) return <WebinarPage />;
 
   return (
     <BookingProvider>
@@ -55,6 +62,7 @@ export default function App() {
         <Hero />
         <BookingPanel />
         <Services />
+        <Webinars />
         <Approach />
         <About />
         <Credentials />

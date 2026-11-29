@@ -11,6 +11,7 @@ Built with React, Tailwind CSS 4, Framer Motion and Lucide React.
 - An animated booking window with its own calendar and time slots (East Africa Time, with the visitor's local time shown beside each slot).
 - A payment step with animated **M-Pesa**, **Card** and **US dollars** options.
 - A confirmation screen showing the booking details.
+- A free **webinar** section with the poster (it leans toward the mouse and its button is clickable), leading to a `/webinar/` sign-up page where people enter their name and email and receive a confirmation email with the Google Meet link.
 - Keyboard-friendly, screen-reader labelled, respects reduced-motion settings, works on phones.
 
 ## Run it
@@ -38,6 +39,7 @@ A sun/moon button in the header switches between light and dark. The choice is r
 | Working days and hours, notice period, days off | `src/config/site.js` (`AVAILABILITY`) |
 | Headline, service descriptions, FAQ, process steps | `src/config/content.js` |
 | Real client testimonials (section stays hidden until you add some) | `src/config/content.js` (`TESTIMONIALS`) |
+| Webinar title, dates, time, poster and topics | `src/config/site.js` (`WEBINAR`), `src/config/content.js` (`WEBINAR_TOPICS`), poster files in `public/webinars/` |
 | Colours and fonts | `src/index.css` (`@theme`) |
 
 Anne's photo is `public/anne.jpg` (replace the file to change it). The two credential badges are in `public/badges/` and listed in `CREDENTIALS` in `src/config/site.js`.
@@ -104,6 +106,20 @@ Every confirmed booking is added to Anne's own Google Calendar (the account the 
 - After pasting an updated `Code.gs`, run `setup` once in the editor and allow the new Calendar permission, then **Deploy > Manage deployments > pencil > New version > Deploy**. `setup` also adds any already-confirmed future bookings to the calendar.
 - To check it works without a real booking, choose **`testCalendar`** in the editor and click **Run**. A test event appears two days ahead with the one-day reminders. Delete it afterwards.
 - Clients are not invited from the calendar. They receive a plain confirmation email with the time and video link, with no attachment.
+
+### Webinar sign-ups
+
+The poster section on the home page and the `/webinar/` page (name and email, then **Sign up**) use the same booking helper. When someone signs up they are emailed straight away with a thank-you, both dates and a **Join on Google Meet** button, and Anne gets a short notice. Every sign-up is saved in a **Webinar sign-ups** tab of the bookings sheet, one row per email address.
+
+**To turn the confirmation emails on** (the page already works without this: until the helper is updated, each sign-up arrives in Anne's inbox as a normal message and she sends the link herself):
+
+1. Open the helper at script.google.com, replace everything with the current `backend/Code.gs`, and save.
+2. Near the top, in `CONFIG.WEBINAR`, set `MEETING_LINK` to the Google Meet link for the webinars. Creating a separate link for the webinars is recommended, because anyone who has a Meet link can ask to join that room at any time, and the default is the link used for one-to-one sessions.
+3. **Deploy, Manage deployments**, the pencil icon, **Version: New version**, **Deploy**. The address stays the same.
+
+**Dates.** The dates are written in two places that must match: `WEBINAR.sessions` in `src/config/site.js` and `CONFIG.WEBINAR.SESSIONS` in `Code.gs`. Sign-ups close by themselves when the last session has ended. To run a new series, change both lists (and the title, `datesText` and poster), then publish the site and deploy a new version of the helper.
+
+**Protection.** The sign-up form has a hidden spam trap, the same person signing up again is not emailed more than once every few hours, and webinar emails pause when only 25 sends are left in Gmail's daily limit so booking confirmations always go out. As with booking confirmations, no calendar file is attached.
 
 ### WhatsApp
 
@@ -203,6 +219,7 @@ src/
     booking/    calendar, time slots, details, confirmation, payments/
     layout/     header, footer
     legal/      privacy policy and terms page
+    webinar/    webinar sign-up page (/webinar/)
     ui/         button, container, notice
     art/        logo and illustrations
 ```

@@ -47,12 +47,12 @@ export default function Header() {
           <Logo />
         </a>
 
-        <nav aria-label="Main" className="hidden items-center gap-8 lg:flex">
+        <nav aria-label="Main" className="hidden items-center gap-4 lg:flex xl:gap-8">
           {NAV.map((item) => (
             <a
               key={item.href}
               href={item.href}
-              className="text-[0.95rem] text-fig-700 transition-colors hover:text-moss-700"
+              className="whitespace-nowrap text-[0.95rem] text-fig-700 transition-colors hover:text-moss-700"
             >
               {item.label}
             </a>

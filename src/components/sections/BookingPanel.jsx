@@ -33,7 +33,7 @@ export default function BookingPanel() {
   ];
 
   return (
-    <section id="book" aria-labelledby="book-title" className="relative z-10 -mt-24 pb-4 sm:-mt-28 lg:-mt-32">
+    <section id="book" aria-labelledby="book-title" className="relative z-10 pb-4 pt-16 sm:pt-20">
       <Container>
         <div className="rounded-[2rem] border border-moss-200 bg-surface p-6 shadow-[0_40px_80px_-40px_rgba(42,34,51,0.45)] sm:p-10">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">

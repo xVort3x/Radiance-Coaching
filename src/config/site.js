@@ -29,17 +29,17 @@ export const webinarHref = `${ROOT}webinar/`;
 export const WEBINAR = {
   title: 'Betrayal Trauma',
   tagline: 'When trust breaks, the journey forward begins with understanding.',
-  datesText: '3rd and 17th December 2026',
-  timeText: '7–9 pm',
+  datesText: '9th and 16th December 2026',
+  timeText: '8:00–9:00 p.m. EAT (Nairobi Time)',
   posterUrl: `${ROOT}webinars/betrayal-trauma-webinar.webp`,
   // Where the poster's own "Join the Conversation" button sits, as a share of the picture. An invisible link
   // goes over it, so a click on the drawn button works.
-  posterButton: { left: '5.6%', top: '89.2%', width: '44.2%', height: '5.8%' },
+  posterButton: { left: '5.1%', top: '82.4%', width: '44.6%', height: '5%' },
   posterAlt:
-    'Poster for Radiance Coaching’s free Betrayal Trauma webinar series, on 3rd and 17th December 2026, 7 to 9 pm East Africa Time.',
+    'Poster for Radiance Coaching’s free Betrayal Trauma webinar series, on 9th and 16th December 2026, 8:00–9:00 p.m. EAT (Nairobi Time).',
   sessions: [
-    { start: '2026-12-03T19:00:00+03:00', end: '2026-12-03T21:00:00+03:00' },
-    { start: '2026-12-17T19:00:00+03:00', end: '2026-12-17T21:00:00+03:00' },
+    { start: '2026-12-09T20:00:00+03:00', end: '2026-12-09T21:00:00+03:00' },
+    { start: '2026-12-16T20:00:00+03:00', end: '2026-12-16T21:00:00+03:00' },
   ],
 };
 
@@ -144,9 +144,9 @@ export const AVAILABILITY = {
 };
 
 export const NAV = [
+  { label: 'Webinar', href: '#webinar' },
   { label: 'Book', href: '#book' },
   { label: 'Services', href: '#services' },
-  { label: 'Webinar', href: '#webinar' },
   { label: 'Approach', href: '#approach' },
   { label: 'About Anne', href: '#about' },
   { label: 'How it works', href: '#how-it-works' },

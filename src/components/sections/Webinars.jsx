@@ -1,7 +1,7 @@
 import { motion, useMotionTemplate, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
 import { Brain, CalendarDays, Clock, HeartCrack, Sprout, Sunrise, Video } from 'lucide-react';
 import { WEBINAR_TOPICS } from '../../config/content';
-import { TIME, WEBINAR, webinarHref } from '../../config/site';
+import { WEBINAR, webinarHref } from '../../config/site';
 import { RingsArt } from '../art/SunriseArt';
 import Button from '../ui/Button';
 import Container from '../ui/Container';
@@ -92,7 +92,7 @@ export default function Webinars() {
                 src={WEBINAR.posterUrl}
                 alt={WEBINAR.posterAlt}
                 width="896"
-                height="1152"
+                height="1344"
                 loading="lazy"
                 className="block h-auto w-full"
               />
@@ -158,7 +158,7 @@ export default function Webinars() {
             <div className="grid grid-cols-[auto_1fr] gap-x-3 rounded-2xl border border-moss-200 bg-surface px-5 py-4">
               <Clock size={22} strokeWidth={1.6} className="row-span-2 mt-1 text-moss-700" aria-hidden="true" />
               <dt className="text-sm text-fig-600">Time</dt>
-              <dd className="text-lg font-medium text-fig-900">{WEBINAR.timeText} {TIME.label}</dd>
+              <dd className="text-lg font-medium text-fig-900">{WEBINAR.timeText}</dd>
             </div>
           </motion.dl>
 

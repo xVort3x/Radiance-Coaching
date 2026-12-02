@@ -60,9 +60,9 @@ export default function App() {
       <Header />
       <main id="main">
         <Hero />
+        <Webinars />
         <BookingPanel />
         <Services />
-        <Webinars />
         <Approach />
         <About />
         <Credentials />

@@ -14,7 +14,7 @@ import {
   Video,
 } from 'lucide-react';
 import { WEBINAR_STEPS, WEBINAR_TOPICS } from '../../config/content';
-import { SITE, TIME, WEBINAR, homeHref, legalHref } from '../../config/site';
+import { SITE, WEBINAR, homeHref, legalHref } from '../../config/site';
 import { formatLocalTime, localDiffers, userZone } from '../../lib/dates';
 import { isEmail } from '../../lib/validation';
 import { submitWebinarSignup } from '../../services/booking';
@@ -97,7 +97,7 @@ export default function WebinarPage() {
     }
   };
 
-  // For visitors in another time zone: what 7 to 9 pm East Africa Time is on their own clock.
+  // For visitors in another time zone: what 8:00–9:00 p.m. East Africa Time is on their own clock.
   const first = upcoming[0];
   const firstStart = first ? new Date(first.start) : null;
   const showLocal = firstStart && localDiffers(firstStart);
@@ -155,7 +155,7 @@ export default function WebinarPage() {
               <div className="grid grid-cols-[auto_1fr] gap-x-3 rounded-2xl border border-moss-200 bg-surface px-5 py-4">
                 <Clock size={22} strokeWidth={1.6} className="row-span-2 mt-1 text-moss-700" aria-hidden="true" />
                 <dt className="text-sm text-fig-600">Time</dt>
-                <dd className="text-lg font-medium text-fig-900">{WEBINAR.timeText} {TIME.label}</dd>
+                <dd className="text-lg font-medium text-fig-900">{WEBINAR.timeText}</dd>
               </div>
               <div className="grid grid-cols-[auto_1fr] gap-x-3 rounded-2xl border border-moss-200 bg-surface px-5 py-4">
                 <Video size={22} strokeWidth={1.6} className="row-span-2 mt-1 text-moss-700" aria-hidden="true" />
@@ -345,7 +345,7 @@ export default function WebinarPage() {
               animate={reduce ? undefined : { y: [0, -10, 0] }}
               transition={{ duration: 7, ease: 'easeInOut', repeat: Infinity }}
             >
-              <img src={WEBINAR.posterUrl} alt={WEBINAR.posterAlt} width="896" height="1152" className="block h-auto w-full" />
+              <img src={WEBINAR.posterUrl} alt={WEBINAR.posterAlt} width="896" height="1344" className="block h-auto w-full" />
               <a
                 href="#webinar-form-title"
                 onClick={goToForm}

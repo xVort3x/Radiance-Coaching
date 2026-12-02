@@ -79,14 +79,14 @@ var CONFIG = {
     // join that room at any time.
     MEETING_LINK: 'https://meet.google.com/gaq-ikzi-yey',
     SESSIONS: [
-      { start: '2026-12-03T19:00:00+03:00', end: '2026-12-03T21:00:00+03:00' },
-      { start: '2026-12-17T19:00:00+03:00', end: '2026-12-17T21:00:00+03:00' },
+      { start: '2026-12-09T20:00:00+03:00', end: '2026-12-09T21:00:00+03:00' },
+      { start: '2026-12-16T20:00:00+03:00', end: '2026-12-16T21:00:00+03:00' },
     ],
     TOPICS: [
-      'When trust breaks',
-      'Why betrayal is a form of trauma',
-      'Living with the wounds',
-      'From brokenness to breakthrough',
+      'When trust breaks: don’t minimise its impact.',
+      'Understanding the impact of betrayal: trauma.',
+      'Pathway to healing and wholeness',
+      'Post-traumatic growth',
     ],
     // Webinar emails stop when this many sends are left in Gmail's daily limit, so bookings can always be confirmed.
     EMAIL_RESERVE: 25,
@@ -644,11 +644,27 @@ function webinarSessions_(nowMs) {
   });
 }
 
+// 1 -> 1st, 2 -> 2nd, 9 -> 9th, 16 -> 16th, 23 -> 23rd.
+function ordinal_(n) {
+  var rest = n % 100;
+  if (rest >= 11 && rest <= 13) return n + 'th';
+  var suffix = { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10];
+  return n + (suffix || 'th');
+}
+
+// Written like the poster: "9th December 2026, 8:00–9:00 p.m. EAT (Nairobi Time)".
 function webinarSessionText_(s) {
-  var date = Utilities.formatDate(new Date(s.startMs), CONFIG.TIMEZONE, 'EEEE d MMMM yyyy');
-  var from = Utilities.formatDate(new Date(s.startMs), CONFIG.TIMEZONE, 'h:mm a').toLowerCase();
-  var to = Utilities.formatDate(new Date(s.endMs), CONFIG.TIMEZONE, 'h:mm a').toLowerCase();
-  return date + ', ' + from + ' to ' + to + ' EAT';
+  var day = ordinal_(Number(Utilities.formatDate(new Date(s.startMs), CONFIG.TIMEZONE, 'd')));
+  var monthYear = Utilities.formatDate(new Date(s.startMs), CONFIG.TIMEZONE, 'MMMM yyyy');
+  var clock = function (ms) {
+    var hm = Utilities.formatDate(new Date(ms), CONFIG.TIMEZONE, 'h:mm');
+    var pm = Utilities.formatDate(new Date(ms), CONFIG.TIMEZONE, 'a').toLowerCase().charAt(0) === 'p';
+    return { hm: hm, period: pm ? 'p.m.' : 'a.m.' };
+  };
+  var from = clock(s.startMs);
+  var to = clock(s.endMs);
+  var range = from.period === to.period ? from.hm + '–' + to.hm + ' ' + to.period : from.hm + ' ' + from.period + '–' + to.hm + ' ' + to.period;
+  return day + ' ' + monthYear + ', ' + range + ' EAT (Nairobi Time)';
 }
 
 function hasWebinarLink_() {

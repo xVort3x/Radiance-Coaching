@@ -26,7 +26,7 @@ const STATIC_PAGES = {
   webinar: {
     title: 'Free Betrayal Trauma webinar series | Radiance Coaching',
     description:
-      'When trust breaks, the journey forward begins with understanding. Join Anne Kibet for a free online webinar series on betrayal trauma, on 3rd and 17th December 2026, 7 to 9 pm East Africa Time.',
+      'When trust breaks, the journey forward begins with understanding. Join Anne Kibet for a free online webinar series on betrayal trauma, on 9th and 16th December 2026, 8:00–9:00 p.m. EAT (Nairobi Time).',
     image: `${SITE_URL}/webinars/betrayal-trauma-webinar-share.jpg`,
   },
 };
